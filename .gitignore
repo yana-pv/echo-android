@@ -1,0 +1,31 @@
+*.iml
+.gradle
+.kotlin/
+/local.properties
+/app/google-services.json
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/deploymentTargetSelector.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+build/
+/captures
+.externalNativeBuild
+.cxx
+
+# Локальная конфигурация и ключи подписи
+.env
+.env.local
+keystore.properties
+*.jks
+*.keystore
+
+# Локальные материалы проекта
+/Echo.drawio
+/Echo-plan.md
+/Echo-Supabase.zip
+/Arch.png
+/Echo-Codex.md

@@ -1,0 +1,62 @@
+# Echo
+
+Паймухина Яна Витальевна, группа 11-407.
+
+Echo — Android-приложение для знакомств через ответы на ежедневные вопросы. После публикации ответа пользователь видит анонимные карточки. Взаимные лайки открывают профили и чат.
+
+## Текущее состояние
+
+На стартовом экране работает Compose-тема со светлой и тёмной схемами. В `:core:common` готова базовая ViewModel для будущих экранов.
+
+| Модуль | Назначение |
+| --- | --- |
+| `:app` | Android-приложение, запуск Koin в `EchoApplication` и стартовый маршрут Navigation 3 |
+| `:core:analytics` | Отправка `screen_view` в Firebase Analytics |
+| `:core:common` | Базовая `MviViewModel` для состояния, действий и разовых событий экрана |
+| `:core:designsystem` | Общая Compose-тема, палитра и типографика |
+| `:core:network` | REST-клиент Supabase на Retrofit, OkHttp и Kotlin Serialization |
+| `:core:database` | Room и локальные черновики ответов по аккаунту и дате вопроса |
+| `:core:datastore` | Хранение режима темы |
+| `:feature:auth:api` | Каркас публичных контрактов авторизации |
+| `:feature:auth:impl` | Каркас реализации авторизации с зависимостями от `auth:api` и `core:network` |
+
+## Сборка и запуск
+
+Понадобятся Android Studio, JDK 21 и Android SDK Platform 37.0. SDK можно установить через **Tools → SDK Manager**. Для запуска подойдёт устройство или эмулятор с Android 8.0 (API 26) и выше.
+
+Открой корень репозитория в Android Studio, выбери JDK 21 в настройках **Gradle JDK** и выполни Gradle Sync. Затем выбери конфигурацию `app`, устройство и нажми **Run**.
+
+Для сборки из терминала используй JDK 21 через `JAVA_HOME` или `PATH`. Android Studio создаёт локальный `local.properties` с путём к SDK. При сборке без IDE можно указать SDK через `ANDROID_HOME`.
+
+Windows (PowerShell)
+
+```powershell
+.\gradlew.bat detekt testDebugUnitTest :app:assembleDebug
+```
+
+Linux и macOS
+
+```bash
+chmod +x gradlew
+./gradlew detekt testDebugUnitTest :app:assembleDebug
+```
+
+APK находится в `app/build/outputs/apk/debug/app-debug.apk`. Стартовый экран собирается без настройки Supabase и Firebase.
+
+Задача `detekt` анализирует Kotlin-файлы в `src/` всех модулей, включая тесты. Правила заданы в [`config/detekt/detekt.yml`](config/detekt/detekt.yml). При любом учитываемом нарушении Gradle завершает проверку с ошибкой. HTML-отчёт находится в `build/reports/detekt/detekt.html`.
+
+## Настройка Supabase
+
+Для запросов к существующему проекту Echo добавь `SUPABASE_PUBLISHABLE_KEY=sb_publishable_...` в локальный `local.properties`. Значение возьми в **Connect** в панели проекта. Gradle включит publishable key в APK. Вход, регистрация и сохранение пользовательской сессии подключаются на этапе `auth`.
+
+## Материалы для сдачи
+
+На этапе интеграции Firebase сюда будут добавлены скриншоты Analytics с `screen_view`, тестового падения в Crashlytics и метрик Performance, а также ссылки на успешный запуск тестов в CI и последнюю сборку в App Distribution.
+
+## Firebase
+
+1. Зарегистрируй Android-приложение `com.yana.echo` в проекте Firebase с включённым Google Analytics. Скачай `google-services.json` в `app/google-services.json` и пересобери приложение. При наличии файла Gradle подключит плагины Google Services, Crashlytics и Performance. Файл исключён из Git.
+2. Для Analytics включи DebugView командой `adb shell setprop debug.firebase.analytics.app com.yana.echo` и открой Echo. В DebugView проверь событие `screen_view` со значением `screen_name = start`. По окончании отключи режим командой `adb shell setprop debug.firebase.analytics.app .none.`.
+3. Для Crashlytics выполни [проверочное падение в отладочной сборке](https://firebase.google.com/docs/crashlytics/android/test-implementation), перезапусти приложение и проверь отчёт в консоли. Для Performance несколько раз открой приложение и проверь появление данных о запуске.
+
+Для локальной сборки без `google-services.json` отправка телеметрии отключена. Автоматический `screen_view` Activity отключён в манифесте. События привязаны к смене маршрута Navigation 3.
