@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_back">Назад</string>
+    <string name="auth_registration">Создание аккаунта</string>
+    <string name="auth_login">Вход в Echo</string>
+    <string name="auth_email">Электронная почта</string>
+    <string name="auth_password">Пароль</string>
+    <string name="auth_wait">Подождите…</string>
+    <string name="auth_register">Зарегистрироваться</string>
+    <string name="auth_enter">Войти</string>
+    <string name="auth_existing_account">Уже есть аккаунт</string>
+    <string name="auth_create_account">Создать аккаунт</string>
+    <string name="auth_confirm_email">Проверьте почту. После подтверждения адреса вернитесь в Echo и войдите.</string>
+    <string name="auth_invalid_email">Введите корректный адрес электронной почты.</string>
+    <string name="auth_missing_password">Введите пароль.</string>
+    <string name="auth_weak_password">Выберите более надёжный пароль длиной от 6 символов.</string>
+    <string name="auth_invalid_credentials">Неверная почта или пароль.</string>
+    <string name="auth_email_not_confirmed">Подтвердите адрес по ссылке из письма и попробуйте войти снова.</string>
+    <string name="auth_email_in_use">Для этого адреса уже есть аккаунт. Попробуйте войти.</string>
+    <string name="auth_rate_limited">Слишком много попыток. Попробуйте позже.</string>
+    <string name="auth_missing_configuration">Для этой сборки нужно настроить ключ Supabase.</string>
+    <string name="auth_network">Не удалось подключиться. Проверьте соединение и повторите попытку.</string>
+    <string name="auth_storage">Не удалось открыть хранилище сессии.</string>
+    <string name="auth_service">Сервис авторизации вернул ошибку. Попробуйте позже.</string>
+</resources>

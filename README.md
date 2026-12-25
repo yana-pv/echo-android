@@ -17,8 +17,8 @@ Echo — Android-приложение для знакомств через от�
 | `:core:network` | REST-клиент Supabase на Retrofit, OkHttp и Kotlin Serialization |
 | `:core:database` | Room и локальные черновики ответов по аккаунту и дате вопроса |
 | `:core:datastore` | Хранение режима темы |
-| `:feature:auth:api` | Каркас публичных контрактов авторизации |
-| `:feature:auth:impl` | Каркас реализации авторизации с зависимостями от `auth:api` и `core:network` |
+| `:feature:auth:api` | Контракт авторизации и результаты операций |
+| `:feature:auth:impl` | Форма входа и регистрации, обновление и локальное хранение сессии |
 
 ## Сборка и запуск
 
@@ -47,7 +47,9 @@ APK находится в `app/build/outputs/apk/debug/app-debug.apk`. Стар�
 
 ## Настройка Supabase
 
-Для запросов к существующему проекту Echo добавь `SUPABASE_PUBLISHABLE_KEY=sb_publishable_...` в локальный `local.properties`. Значение возьми в **Connect** в панели проекта. Gradle включит publishable key в APK. Вход, регистрация и сохранение пользовательской сессии подключаются на этапе `auth`.
+Для запросов к существующему проекту Echo добавь `SUPABASE_PUBLISHABLE_KEY=sb_publishable_...` в локальный `local.properties`. Значение возьми в **Connect** в панели проекта. Gradle включит publishable key в APK.
+
+Для регистрации открой форму входа, нажми **Создать аккаунт** и введи почту и пароль. Если проект требует подтверждение почты, открой ссылку из письма в браузере, затем вернись в Echo и войди. Echo хранит токены в зашифрованном файле вне резервных копий и обновляет сессию перед истечением срока действия. Кнопка **Выйти** очищает локальную сессию и черновики аккаунта и запрашивает отзыв текущей сессии в Supabase, если сервер доступен.
 
 ## Материалы для сдачи
 
@@ -65,6 +67,7 @@ Workflow `Android CI` запускается при открытии, обнов
 | Secrets репозитория | `FIREBASE_DEBUG_KEYSTORE_BASE64` | Один постоянный отладочный JKS в Base64 с псевдонимом `androiddebugkey` и паролем `android` для хранилища и ключа |
 | Secrets окружения `firebase-app-distribution` | `FIREBASE_APP_DISTRIBUTION_SERVICE_ACCOUNT` | JSON-ключ сервисного аккаунта с ролью Firebase App Distribution Admin в проекте Echo |
 | Variables репозитория | `FIREBASE_TESTER_GROUPS` | Псевдоним группы тестировщиков или список псевдонимов через запятую. Установка переменной включает публикацию |
+| Variables репозитория | `SUPABASE_PUBLISHABLE_KEY` | Публичный ключ Supabase для входа в сборке App Distribution |
 
 Для первой настройки можно взять существующий `debug.keystore` Android Studio. Используй один отладочный ключ для всех сборок, чтобы тестировщики могли устанавливать обновления поверх предыдущей версии. Ссылка в Summary доступна тестировщикам из указанных групп. [Инструкция Firebase](https://firebase.google.com/docs/app-distribution/android/distribute-cli)
 

@@ -39,11 +39,15 @@ jobs:
         env:
           FIREBASE_CONFIG: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
           DEBUG_KEYSTORE: ${{ secrets.FIREBASE_DEBUG_KEYSTORE_BASE64 }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
         run: |
           : "${FIREBASE_CONFIG:?Set FIREBASE_GOOGLE_SERVICES_JSON}"
           : "${DEBUG_KEYSTORE:?Set FIREBASE_DEBUG_KEYSTORE_BASE64}"
           umask 077
           printf '%s' "$FIREBASE_CONFIG" > app/google-services.json
+          if [[ -n "$SUPABASE_PUBLISHABLE_KEY" ]]; then
+            printf 'SUPABASE_PUBLISHABLE_KEY=%s\n' "$SUPABASE_PUBLISHABLE_KEY" >> local.properties
+          fi
           android_user_dir="${ANDROID_USER_HOME:-$HOME/.android}"
           mkdir -p "$android_user_dir"
           printf '%s' "$DEBUG_KEYSTORE" | base64 --decode > "$android_user_dir/debug.keystore"
