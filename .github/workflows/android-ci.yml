@@ -1,0 +1,123 @@
+name: Android CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-ci-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Detekt, unit tests and APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/wrapper-validation@v6
+
+      - name: Install Android SDK packages
+        run: sdkmanager --install 'platforms;android-37.0' 'build-tools;36.0.0'
+
+      - name: Prepare Firebase configuration and signing
+        if: >-
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.user.login != 'dependabot[bot]' &&
+          vars.FIREBASE_TESTER_GROUPS != ''
+        env:
+          FIREBASE_CONFIG: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
+          DEBUG_KEYSTORE: ${{ secrets.FIREBASE_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          : "${FIREBASE_CONFIG:?Set FIREBASE_GOOGLE_SERVICES_JSON}"
+          : "${DEBUG_KEYSTORE:?Set FIREBASE_DEBUG_KEYSTORE_BASE64}"
+          umask 077
+          printf '%s' "$FIREBASE_CONFIG" > app/google-services.json
+          android_user_dir="${ANDROID_USER_HOME:-$HOME/.android}"
+          mkdir -p "$android_user_dir"
+          printf '%s' "$DEBUG_KEYSTORE" | base64 --decode > "$android_user_dir/debug.keystore"
+          keytool -list -keystore "$android_user_dir/debug.keystore" \
+            -storetype JKS -storepass android -alias androiddebugkey >/dev/null
+
+      - name: Run checks and assemble debug APK
+        run: bash ./gradlew :detekt testDebugUnitTest :app:assembleDebug --continue --console=plain
+
+      - name: Upload reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-reports
+          overwrite: true
+          path: |
+            build/reports/detekt/
+            **/build/reports/tests/testDebugUnitTest/
+            **/build/test-results/testDebugUnitTest/TEST-*.xml
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: echo-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          overwrite: true
+
+  distribute:
+    name: Firebase App Distribution
+    needs: checks
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      vars.FIREBASE_TESTER_GROUPS != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: firebase-app-distribution
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: echo-debug
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools@16.0.1
+
+      - name: Distribute APK to testers
+        env:
+          FIREBASE_CONFIG: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_APP_DISTRIBUTION_SERVICE_ACCOUNT }}
+          TESTER_GROUPS: ${{ vars.FIREBASE_TESTER_GROUPS }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          : "${FIREBASE_SERVICE_ACCOUNT:?Set FIREBASE_APP_DISTRIBUTION_SERVICE_ACCOUNT}"
+          app_id=$(jq -er '[.client[] | select(.client_info.android_client_info.package_name == "com.yana.echo") | .client_info.mobilesdk_app_id] | select(length == 1) | .[0] | select(type == "string" and length > 0)' <<< "$FIREBASE_CONFIG")
+          umask 077
+          credentials=$(mktemp "$RUNNER_TEMP/firebase-account.XXXXXX")
+          result=$(mktemp "$RUNNER_TEMP/firebase-release.XXXXXX")
+          trap 'rm -f -- "$credentials" "$result"' EXIT
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$credentials"
+          unset FIREBASE_SERVICE_ACCOUNT FIREBASE_CONFIG
+          export GOOGLE_APPLICATION_CREDENTIALS="$credentials"
+
+          if ! firebase appdistribution:distribute app-debug.apk \
+              --app "$app_id" --groups "$TESTER_GROUPS" \
+              --release-notes "PR #$PR_NUMBER · $GITHUB_SHA" --non-interactive --json > "$result"; then
+            echo '::error::Firebase upload failed. Check the service account, app registration, and tester group.'
+            exit 1
+          fi
+
+          testing_url=$(jq -er '.result.testingUri | select(type == "string" and startswith("https://"))' "$result")
+          printf '[Open the build in Firebase App Distribution](%s)\n' "$testing_url" >> "$GITHUB_STEP_SUMMARY"

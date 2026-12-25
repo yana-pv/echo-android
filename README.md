@@ -53,6 +53,21 @@ APK находится в `app/build/outputs/apk/debug/app-debug.apk`. Стар�
 
 На этапе интеграции Firebase сюда будут добавлены скриншоты Analytics с `screen_view`, тестового падения в Crashlytics и метрик Performance, а также ссылки на успешный запуск тестов в CI и последнюю сборку в App Distribution.
 
+## GitHub Actions и App Distribution
+
+Workflow `Android CI` запускается при открытии, обновлении и переоткрытии Pull Request, а также при переводе черновика в готовность к ревью. В разделе **Actions** у запуска доступны отчёты `android-reports` и APK `echo-debug`. После успешных проверок отдельная задача раздаёт APK тестировщикам и выводит ссылку в **Summary**. Публикация доступна для PR из веток этого репозитория. PR из форков и от Dependabot проходят проверки без публикации.
+
+Для включения публикации создай группу в Firebase App Distribution и настрой GitHub:
+
+| Где | Имя | Значение |
+| --- | --- | --- |
+| Secrets репозитория | `FIREBASE_GOOGLE_SERVICES_JSON` | Содержимое `google-services.json` для `com.yana.echo` |
+| Secrets репозитория | `FIREBASE_DEBUG_KEYSTORE_BASE64` | Один постоянный отладочный JKS в Base64 с псевдонимом `androiddebugkey` и паролем `android` для хранилища и ключа |
+| Secrets окружения `firebase-app-distribution` | `FIREBASE_APP_DISTRIBUTION_SERVICE_ACCOUNT` | JSON-ключ сервисного аккаунта с ролью Firebase App Distribution Admin в проекте Echo |
+| Variables репозитория | `FIREBASE_TESTER_GROUPS` | Псевдоним группы тестировщиков или список псевдонимов через запятую. Установка переменной включает публикацию |
+
+Для первой настройки можно взять существующий `debug.keystore` Android Studio. Используй один отладочный ключ для всех сборок, чтобы тестировщики могли устанавливать обновления поверх предыдущей версии. Ссылка в Summary доступна тестировщикам из указанных групп. [Инструкция Firebase](https://firebase.google.com/docs/app-distribution/android/distribute-cli)
+
 ## Firebase
 
 1. Зарегистрируй Android-приложение `com.yana.echo` в проекте Firebase с включённым Google Analytics. Скачай `google-services.json` в `app/google-services.json` и пересобери приложение. При наличии файла Gradle подключит плагины Google Services, Crashlytics и Performance. Файл исключён из Git.
